@@ -1,16 +1,24 @@
 <!--
-Business Health Check - Landing Page (GitHub Pages) - v3
-Update:
-- Redirects to nda.html after submit
-- Stores the submitted values into sessionStorage for the next page
+Business Health Check - CRA Access Page (GitHub Pages) - v3
+Save as: cra.html
+
+Updates:
+- When client clicks Continue, calls Apps Script action=mark_cra_completed, then redirects
+- Swaps button positions: Continue on the left, Report a problem on the right (still noticeable)
+- Reference links in one row (no wrap; scrolls horizontally if needed)
+- YouTube embed set via JS with origin param + youtube-nocookie; includes Open video fallback
+
+Note:
+- Many canada.ca pages block embedded view. Modal includes "Open in new tab".
 -->
 
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Business Health Check | Growth Accountants</title>
+  <title>CRA access | Business Health Check</title>
 
   <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/jantwonineSR/Business-Health-Check/refs/heads/main/GA%20Logo_no%20bg.png" />
 
@@ -27,10 +35,6 @@ Update:
 
       --card-bg: rgba(14, 58, 67, 0.55);
       --card-border: rgba(230, 230, 230, 0.14);
-      --field-bg: rgba(33, 62, 74, 0.55);
-      --field-border: rgba(230, 230, 230, 0.22);
-      --field-border-focus: rgba(231, 163, 58, 0.75);
-
       --shadow: 0 20px 50px rgba(0,0,0,0.35);
       --radius: 18px;
     }
@@ -83,8 +87,8 @@ Update:
     .left{
       padding: 26px 26px 20px;
       display: grid;
-      grid-template-rows: auto 1fr auto;
-      gap: 18px;
+      grid-template-rows: auto auto auto 1fr auto;
+      gap: 14px;
     }
 
     .brand{
@@ -103,208 +107,214 @@ Update:
       padding: 6px;
     }
 
-    .brand .meta{
-      display: grid;
-      gap: 2px;
+    .brand .meta{ display: grid; gap: 2px; }
+    .brand .meta .name{ font-weight: 700; letter-spacing: 0.2px; font-size: 14px; opacity: 0.95; }
+    .brand .meta .tag{ font-size: 12px; opacity: 0.75; }
+
+    .topline{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
     }
 
-    .brand .meta .name{
+    h1{ margin: 0; font-size: 18px; letter-spacing: -0.2px; }
+
+    .refbox{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(231,163,58,0.35);
+      background: rgba(33, 62, 74, 0.30);
+      font-size: 12px;
+      opacity: 0.92;
+      white-space: nowrap;
+    }
+
+    .refbox code{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       font-weight: 700;
       letter-spacing: 0.2px;
-      font-size: 14px;
-      opacity: 0.95;
-    }
-
-    .brand .meta .tag{
-      font-size: 12px;
-      opacity: 0.75;
-    }
-
-    h1{
-      margin: 0;
-      font-size: clamp(22px, 2.6vw, 30px);
-      line-height: 1.18;
-      letter-spacing: -0.4px;
+      color: var(--ga-text);
     }
 
     .sub{
-      margin: 8px 0 0;
-      opacity: 0.8;
+      margin: 0;
+      opacity: 0.82;
       font-size: 13px;
       line-height: 1.55;
-      max-width: 54ch;
     }
 
-    .form{
-      display: grid;
-      gap: 12px;
-      margin-top: 6px;
+    .card{
+      border: 1px solid rgba(230,230,230,0.12);
+      background: rgba(33, 62, 74, 0.28);
+      border-radius: 16px;
+      padding: 14px 14px;
     }
 
-    .row{
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    @media (max-width: 520px){
-      .row{ grid-template-columns: 1fr; }
-    }
-
-    .field{
-      display: grid;
-      gap: 6px;
-    }
-
-    label{
-      font-size: 12px;
-      opacity: 0.82;
-      letter-spacing: 0.2px;
-    }
-
-    input{
-      width: 100%;
-      padding: 12px 12px;
-      border-radius: 12px;
-      background: var(--field-bg);
-      border: 1px solid var(--field-border);
-      color: var(--ga-text);
-      outline: none;
+    .card h2{
+      margin: 0 0 10px;
       font-size: 14px;
-      transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
-    }
-
-    input:focus{
-      border-color: var(--field-border-focus);
-      background: rgba(33, 62, 74, 0.72);
-      transform: translateY(-1px);
-    }
-
-    input::placeholder{ color: rgba(230, 230, 230, 0.55); }
-
-    .hint{
-      font-size: 12px;
-      opacity: 0.7;
-      margin: 4px 0 0;
-      line-height: 1.5;
-    }
-
-    .error{
-      font-size: 12px;
-      color: rgba(231, 163, 58, 0.95);
-      display: none;
-      margin-top: 2px;
-    }
-
-    .actions{
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 6px;
-    }
-
-    button{
-      border: 0;
-      cursor: pointer;
-      padding: 12px 14px;
-      border-radius: 12px;
-      color: rgba(14, 58, 67, 1);
-      background: linear-gradient(180deg, rgba(231, 163, 58, 1), rgba(231, 163, 58, 0.82));
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      font-size: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      min-width: 180px;
-      transition: transform 140ms ease, filter 140ms ease;
-    }
-
-    button:hover{ transform: translateY(-1px); filter: brightness(1.02); }
-    button:active{ transform: translateY(0px); }
-    button:disabled{ opacity: 0.65; cursor: not-allowed; transform: none; }
-
-    .spinner{
-      width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      border: 2px solid rgba(14, 58, 67, 0.35);
-      border-top-color: rgba(14, 58, 67, 0.95);
-      animation: spin 0.8s linear infinite;
-      display: none;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .status{
-      font-size: 12px;
-      opacity: 0.78;
-      line-height: 1.35;
-      min-height: 18px;
-    }
-
-    .footer{
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      border-top: 1px solid rgba(230, 230, 230, 0.12);
-      padding-top: 14px;
-      margin-top: 8px;
-      font-size: 12px;
-      opacity: 0.72;
-    }
-
-    .footer a{
-      color: var(--ga-text);
-      text-decoration: none;
-      border-bottom: 1px dotted rgba(230,230,230,0.35);
-    }
-    .footer a:hover{ border-bottom-color: rgba(231,163,58,0.85); }
-
-    /* Right panel */
-    .right{
-      padding: 26px;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      gap: 14px;
-    }
-
-    .right h2{
-      margin: 0;
-      font-size: 16px;
       letter-spacing: -0.2px;
     }
 
-    .steps{
+    .stepslist{
       margin: 0;
       padding-left: 18px;
       display: grid;
       gap: 8px;
       font-size: 13px;
-      opacity: 0.88;
+      opacity: 0.9;
       line-height: 1.55;
     }
 
-    .pill{
+    .signInBtn{
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(231,163,58,0.35);
+      background: rgba(231, 163, 58, 0.12);
+      color: var(--ga-text);
+      cursor: pointer;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      text-decoration: none;
+      width: fit-content;
+    }
+
+    .signInBtn:hover{
+      border-color: rgba(231,163,58,0.65);
+      background: rgba(231, 163, 58, 0.16);
+    }
+
+    .hl{
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(231,163,58,0.45);
+      background: rgba(231, 163, 58, 0.18);
+      color: var(--ga-text);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .hint{
+      margin-top: 10px;
+      font-size: 12px;
+      opacity: 0.75;
+      line-height: 1.5;
+    }
+
+    .refLinks{
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(230,230,230,0.12);
+      display: grid;
+      gap: 10px;
+    }
+
+    .refLinksTitle{
+      font-size: 12px;
+      opacity: 0.85;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .refRow{
+      display: flex;
+      gap: 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .linkchip{
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 10px 12px;
       border-radius: 999px;
       border: 1px solid rgba(230, 230, 230, 0.14);
-      background: rgba(33, 62, 74, 0.35);
-      width: fit-content;
+      background: rgba(14, 58, 67, 0.22);
+      color: var(--ga-text);
+      text-decoration: none;
       font-size: 12px;
-      opacity: 0.86;
+      opacity: 0.9;
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
 
-    .dot{
-      width: 8px;
-      height: 8px;
-      border-radius: 99px;
-      background: var(--ga-accent);
-      box-shadow: 0 0 0 4px rgba(231,163,58,0.14);
+    .linkchip:hover{
+      transform: translateY(-1px);
+      border-color: rgba(231,163,58,0.45);
+      background: rgba(14, 58, 67, 0.28);
+    }
+
+    .reminder{
+      font-size: 12px;
+      opacity: 0.86;
+      line-height: 1.5;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(231,163,58,0.35);
+      background: rgba(231,163,58,0.08);
+    }
+
+    .bottomBar{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .btn{
+      border: 0;
+      cursor: pointer;
+      padding: 12px 14px;
+      border-radius: 12px;
+      color: rgba(14, 58, 67, 1);
+      background: linear-gradient(180deg, rgba(231, 163, 58, 1), rgba(231, 163, 58, 0.82));
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 190px;
+      transition: transform 140ms ease, filter 140ms ease;
+      text-decoration: none;
+    }
+
+    .btn:hover{ transform: translateY(-1px); filter: brightness(1.02); }
+    .btn:active{ transform: translateY(0px); }
+
+    .btn.secondary{
+      background: rgba(33, 62, 74, 0.22);
+      color: var(--ga-text);
+      border: 1px solid rgba(231,163,58,0.55);
+      min-width: 190px;
+      box-shadow: 0 0 0 4px rgba(231,163,58,0.10);
+    }
+
+    .btn.secondary:hover{
+      border-color: rgba(231,163,58,0.80);
+      box-shadow: 0 0 0 6px rgba(231,163,58,0.12);
+      filter: none;
     }
 
     .legal{
@@ -315,37 +325,166 @@ Update:
       padding-top: 12px;
     }
 
-    .toast{
-      position: fixed;
-      left: 50%;
-      bottom: 18px;
-      transform: translateX(-50%);
-      background: rgba(14, 58, 67, 0.92);
-      border: 1px solid rgba(231, 163, 58, 0.35);
+    .legal a{
       color: var(--ga-text);
-      padding: 10px 12px;
+      text-decoration: none;
+      border-bottom: 1px dotted rgba(230,230,230,0.35);
+    }
+    .legal a:hover{ border-bottom-color: rgba(231,163,58,0.85); }
+
+    /* Right panel */
+    .right{ padding: 26px; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
+    .pill{ display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 999px; border: 1px solid rgba(230, 230, 230, 0.14); background: rgba(33, 62, 74, 0.35); width: fit-content; font-size: 12px; opacity: 0.86; }
+    .dot{ width: 8px; height: 8px; border-radius: 99px; background: var(--ga-accent); box-shadow: 0 0 0 4px rgba(231,163,58,0.14); }
+    .right h2{ margin: 0; font-size: 16px; letter-spacing: -0.2px; }
+    .steps{ margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; opacity: 0.88; line-height: 1.55; }
+
+    .steps li.highlight{
+      background: rgba(231, 163, 58, 0.12);
+      border: 1px solid rgba(231, 163, 58, 0.35);
       border-radius: 12px;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      padding: 10px 10px;
+      margin-left: -10px;
+    }
+
+    .videoCard{
+      border: 1px solid rgba(230,230,230,0.12);
+      background: rgba(33, 62, 74, 0.28);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .videoCard .vh{
+      padding: 12px 12px;
+      border-bottom: 1px solid rgba(230,230,230,0.12);
+      font-size: 12px;
+      opacity: 0.85;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .videoCard .vh a{
+      color: var(--ga-text);
+      text-decoration: none;
+      border-bottom: 1px dotted rgba(230,230,230,0.35);
+      font-weight: 700;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+    .videoCard .vh a:hover{
+      border-bottom-color: rgba(231,163,58,0.85);
+    }
+
+    .videoWrap{
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: rgba(0,0,0,0.25);
+    }
+
+    .videoWrap iframe{
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Modal */
+    .modalOverlay{
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+
+    .modal{
+      width: min(980px, 100%);
+      height: min(720px, 92vh);
+      border-radius: 16px;
+      border: 1px solid rgba(230,230,230,0.16);
+      background: rgba(14, 58, 67, 0.92);
+      box-shadow: 0 28px 80px rgba(0,0,0,0.55);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .modalHeader{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px;
+      border-bottom: 1px solid rgba(230,230,230,0.12);
+    }
+
+    .modalTitle{
+      font-weight: 800;
       font-size: 13px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 180ms ease, transform 180ms ease;
-      transform-origin: center;
+      opacity: 0.95;
+      letter-spacing: 0.2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    .toast.show{
-      opacity: 1;
-      transform: translateX(-50%) translateY(-2px);
+    .modalClose{
+      border: 1px solid rgba(230,230,230,0.14);
+      background: rgba(33, 62, 74, 0.35);
+      color: var(--ga-text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12px;
     }
 
-    .hp{
+    .modalClose:hover{
+      border-color: rgba(231,163,58,0.45);
+    }
+
+    .modalBody{
+      position: relative;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .modalFrame{
       position: absolute;
-      left: -9999px;
-      top: -9999px;
-      opacity: 0;
-      pointer-events: none;
-      height: 0;
-      width: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .modalFooter{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px;
+      border-top: 1px solid rgba(230,230,230,0.12);
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .modalFooter a{
+      color: var(--ga-text);
+      text-decoration: none;
+      border-bottom: 1px dotted rgba(230,230,230,0.35);
+      font-weight: 700;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+
+    .modalFooter a:hover{
+      border-bottom-color: rgba(231,163,58,0.85);
     }
   </style>
 </head>
@@ -360,71 +499,78 @@ Update:
             alt="Growth Accountants logo" />
           <div class="meta">
             <div class="name">Growth Accountants</div>
-            <div class="tag">Business Health Check intake</div>
+            <div class="tag">Business Health Check</div>
           </div>
         </div>
 
-        <div>
-          <h1>Start your Business Health Check</h1>
-          <p class="sub">
-            Share your contact details so the team can send the next steps for access and review.
-          </p>
+        <div class="topline">
+          <h1>CRA grant access</h1>
+          <div class="refbox">Reference ID: <code id="submissionId">GA-</code></div>
+        </div>
 
-          <form id="leadForm" class="form" novalidate>
-            <input class="hp" type="text" name="company_website" id="company_website" tabindex="-1" autocomplete="off" />
+        <p class="sub">
+          Please follow the steps below to add our representative. Continue only after you see the success confirmation.
+        </p>
 
-            <div class="row">
-              <div class="field">
-                <label for="first_name">First name</label>
-                <input id="first_name" name="first_name" type="text" placeholder="Jane" autocomplete="given-name" required />
-                <div class="error" data-err="first_name"></div>
-              </div>
+        <div class="card">
+          <h2>Steps</h2>
 
-              <div class="field">
-                <label for="last_name">Last name</label>
-                <input id="last_name" name="last_name" type="text" placeholder="Doe" autocomplete="family-name" required />
-                <div class="error" data-err="last_name"></div>
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="company_name">Company name</label>
-              <input id="company_name" name="company_name" type="text" placeholder="Company Inc." autocomplete="organization" required />
-              <div class="error" data-err="company_name"></div>
-            </div>
-
-            <div class="field">
-              <label for="email">Email</label>
-              <input id="email" name="email" type="email" placeholder="name@company.com" autocomplete="email" required />
-              <div class="error" data-err="email"></div>
-            </div>
-
-            <div class="field">
-              <label for="phone">Phone number</label>
-              <input id="phone" name="phone" type="tel" placeholder="+1 604 742 1515" autocomplete="tel" required />
-              <div class="error" data-err="phone"></div>
-              <div class="hint">Use any format. If possible, include country code.</div>
-            </div>
-
-            <div class="actions">
-              <button id="submitBtn" type="submit">
-                <span class="spinner" id="spinner" aria-hidden="true"></span>
-                <span id="btnText">Submit</span>
+          <ol class="stepslist">
+            <li>
+              <button class="signInBtn" type="button"
+                data-modal-title="Sign in to your CRA account"
+                data-modal-url="https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html">
+                Sign in to your CRA account
               </button>
-              <div class="status" id="statusText" aria-live="polite"></div>
+            </li>
+
+            <li>On the Welcome page, select your Individual account to open “My Account” / “My Business Account”.</li>
+            <li>Select <b>Profile</b> (left menu).</li>
+            <li>In <b>Authorized representative(s)</b> select <b>+ Add</b>.</li>
+            <li>
+              Enter the representative’s RepID <span class="hl">795398544</span>, select <b>Search</b>, then click <b>Next</b>.
+            </li>
+            <li>Choose Authorization: <span class="hl">Level 1</span>.</li>
+            <li>Choose Online access: <span class="hl">Yes</span>.</li>
+            <li>Do <b>not</b> set an expiry, then click <b>Next</b>.</li>
+            <li>Check the confirmation box, then click <b>Submit</b>.</li>
+            <li>You’ll get confirmation that the representative is authorized.</li>
+          </ol>
+
+          <div class="reminder">
+            <b>Continue only if you received the success confirmation that the representative is authorized.</b>
+          </div>
+
+          <div class="refLinks">
+            <div class="refLinksTitle">Reference links</div>
+
+            <div class="refRow">
+              <button class="linkchip" type="button"
+                data-modal-title="My Account (reference PDF)"
+                data-modal-url="https://www.canada.ca/content/dam/cra-arc/camp-promo/job-aid-taxpayer-e.pdf">
+                My Account (reference)
+              </button>
+
+              <button class="linkchip" type="button"
+                data-modal-title="My Business Account (reference page)"
+                data-modal-url="https://www.canada.ca/en/revenue-agency/services/tax/representative-authorization/overview.html">
+                My Business Account (reference)
+              </button>
             </div>
-          </form>
+
+            <div class="hint">
+              If a canada.ca link does not load in the modal, use “Open in new tab”.
+            </div>
+          </div>
+
+          <div class="bottomBar">
+            <a class="btn" id="continueBtn" href="accounting.html">Continue</a>
+            <a class="btn secondary" id="reportBtn" href="upload.html">Report a problem</a>
+          </div>
         </div>
 
-        <div class="footer">
-          <div>
-            Growth Accountants Inc.<br />
-            3012 Murray St, Port Moody, BC V3H 1X2, Canada
-          </div>
-          <div>
-            <a href="mailto:info@gateam.ca">info@gateam.ca</a><br />
-            (604) 742-1515
-          </div>
+        <div class="legal">
+          Need help? Email <a href="mailto:info@gateam.ca">info@gateam.ca</a>.
         </div>
       </div>
     </section>
@@ -432,110 +578,53 @@ Update:
     <aside class="panel">
       <div class="right">
         <div>
-          <div class="pill"><span class="dot"></span>What happens next</div>
-          <h2 style="margin-top:10px;">After you submit</h2>
+          <div class="pill"><span class="dot"></span>Steps</div>
+          <h2 style="margin-top:10px;">Progress</h2>
         </div>
 
         <ol class="steps">
           <li>Receive the NDA and policy docs to review and sign.</li>
-          <li>Follow CRA instructions to add the authorized representative.</li>
+          <li class="highlight">Follow CRA instructions to add the authorized representative.</li>
           <li>Grant view-only access in your accounting software to the team.</li>
           <li>Access receipt is checked and the manual review begins.</li>
         </ol>
 
+        <div class="videoCard">
+          <div class="vh">
+            <div>Video guide</div>
+            <a href="https://www.youtube.com/watch?v=yZrsmXRDE1s" target="_blank" rel="noopener">Open video</a>
+          </div>
+          <div class="videoWrap">
+            <iframe width="951" height="535" src="https://www.youtube.com/embed/yZrsmXRDE1s" title="Grant CRA Access to Growth Accountants" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          </div>
+        </div>
+
         <div class="legal">
-          By submitting this form, you are sharing your contact details so Growth Accountants can follow up about the Business Health Check.
-          If you want copies of the Privacy Policy, Terms of Service, Cookies Policy, or SMS Privacy Policy, request them at
-          <a href="mailto:info@gateam.ca">info@gateam.ca</a>.
+          If you need to share screenshots, use “Report a problem”.
         </div>
       </div>
     </aside>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <!-- Modal -->
+  <div class="modalOverlay" id="modalOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Reference link modal">
+      <div class="modalHeader">
+        <div class="modalTitle" id="modalTitle">Reference</div>
+        <button class="modalClose" id="modalClose" type="button">Close</button>
+      </div>
+      <div class="modalBody">
+        <iframe class="modalFrame" id="modalFrame" src="about:blank"></iframe>
+      </div>
+      <div class="modalFooter">
+        <div>Some canada.ca pages block embedded view.</div>
+        <a id="modalNewTab" href="#" target="_blank" rel="noopener">Open in new tab</a>
+      </div>
+    </div>
+  </div>
 
   <script>
     const APPS_SCRIPT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzVA97nRhA2UCeef60TjVsYIAjUaUSxolo9ELqsHO80J_tJOLSMYPaYwP6_mK-gEDgsog/exec";
-
-    const form = document.getElementById("leadForm");
-    const statusText = document.getElementById("statusText");
-    const submitBtn = document.getElementById("submitBtn");
-    const spinner = document.getElementById("spinner");
-    const btnText = document.getElementById("btnText");
-    const toast = document.getElementById("toast");
-
-    let inFlight = false;
-
-    function showToast(message){
-      toast.textContent = message;
-      toast.classList.add("show");
-      window.setTimeout(() => toast.classList.remove("show"), 2400);
-    }
-
-    function setBusy(isBusy){
-      submitBtn.disabled = isBusy;
-      spinner.style.display = isBusy ? "inline-block" : "none";
-      btnText.textContent = isBusy ? "Submitting..." : "Submit";
-    }
-
-    function setError(fieldName, message){
-      const el = document.querySelector(`[data-err="${fieldName}"]`);
-      if(!el) return;
-      if(message){
-        el.textContent = message;
-        el.style.display = "block";
-      }else{
-        el.textContent = "";
-        el.style.display = "none";
-      }
-    }
-
-    function clearErrors(){
-      ["first_name","last_name","company_name","email","phone"].forEach(k => setError(k, ""));
-    }
-
-    function isEmailValid(value){
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-    }
-
-    function getUTMParams(){
-      const url = new URL(window.location.href);
-      const qs = url.searchParams;
-      const keys = ["utm_source","utm_medium","utm_campaign","utm_content","utm_term","source_channel"];
-      const out = {};
-      keys.forEach(k => {
-        const v = qs.get(k);
-        if(v) out[k] = v;
-      });
-      out.landing_url = window.location.href;
-      return out;
-    }
-
-    function onlyLettersUpper(s){
-      return (s || "").toString().toUpperCase().replace(/[^A-Z]/g, "");
-    }
-
-    function first3OrXXX(s){
-      const t = onlyLettersUpper(s);
-      return (t + "XXX").slice(0, 3);
-    }
-
-    function timeBasedId(){
-      const d = new Date();
-      const pad = (n, w) => String(n).padStart(w, "0");
-      const yyyy = d.getFullYear();
-      const MM = pad(d.getMonth() + 1, 2);
-      const dd = pad(d.getDate(), 2);
-      const HH = pad(d.getHours(), 2);
-      const mm = pad(d.getMinutes(), 2);
-      const ss = pad(d.getSeconds(), 2);
-      const mmm = pad(d.getMilliseconds(), 3);
-      return `${yyyy}${MM}${dd}${HH}${mm}${ss}${mmm}`;
-    }
-
-    function buildSubmissionId(firstName, lastName){
-      return `GA-${first3OrXXX(firstName)}${first3OrXXX(lastName)}-${timeBasedId()}`;
-    }
 
     function getTimezoneSafe(){
       let tz = "";
@@ -545,12 +634,7 @@ Update:
         tz = "";
       }
       const offsetMinutes = -new Date().getTimezoneOffset();
-      const sign = offsetMinutes >= 0 ? "+" : "-";
-      const abs = Math.abs(offsetMinutes);
-      const hh = String(Math.floor(abs / 60)).padStart(2, "0");
-      const mm = String(abs % 60).padStart(2, "0");
-      const utcOffset = `UTC${sign}${hh}:${mm}`;
-      return { tz: tz || utcOffset, offset_minutes: String(offsetMinutes) };
+      return { tz, offset_minutes: String(offsetMinutes) };
     }
 
     function localIsoWithOffset(){
@@ -572,95 +656,100 @@ Update:
       return `${yyyy}-${MM}-${dd}T${HH}:${mm}:${ss}${sign}${oh}:${om}`;
     }
 
-    async function sendToWebApp(payload){
-      if(!APPS_SCRIPT_WEBAPP_URL || APPS_SCRIPT_WEBAPP_URL.includes("PASTE_YOUR")){
-        throw new Error("Missing web app URL. Paste your Apps Script deployment URL into APPS_SCRIPT_WEBAPP_URL.");
-      }
-
-      const body = new URLSearchParams(payload);
-
-      await fetch(APPS_SCRIPT_WEBAPP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body
-      });
-
-      return { ok: true };
+    function loadContext(){
+      const params = new URLSearchParams(window.location.search);
+      const submission_id = params.get("submission_id") || "";
+      document.getElementById("submissionId").textContent = submission_id || "GA-";
+      return { submission_id };
     }
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if(inFlight) return;
+    const ctx = loadContext();
 
-      clearErrors();
-      statusText.textContent = "";
+    const reportBtn = document.getElementById("reportBtn");
+    const continueBtn = document.getElementById("continueBtn");
+    if (ctx.submission_id){
+      const current = window.location.pathname.split("/").pop() + window.location.search;
+      reportBtn.href = `upload.html?submission_id=${encodeURIComponent(ctx.submission_id)}&related_step=cra&return_to=${encodeURIComponent(current)}`;
+      continueBtn.href = `accounting.html?submission_id=${encodeURIComponent(ctx.submission_id)}`;
+    }
+async function logCraCompleted(){
+      if (!ctx.submission_id) return;
 
-      const first_name = document.getElementById("first_name").value.trim();
-      const last_name = document.getElementById("last_name").value.trim();
-      const company_name = document.getElementById("company_name").value.trim();
-      const email = document.getElementById("email").value.trim();
-      const phone = document.getElementById("phone").value.trim();
-      const honeypot = document.getElementById("company_website").value.trim();
-
-      let hasError = false;
-
-      if(!first_name){ setError("first_name", "Required."); hasError = true; }
-      if(!last_name){ setError("last_name", "Required."); hasError = true; }
-      if(!company_name){ setError("company_name", "Required."); hasError = true; }
-
-      if(!email){ setError("email", "Required."); hasError = true; }
-      else if(!isEmailValid(email)){ setError("email", "Enter a valid email address."); hasError = true; }
-
-      if(!phone){ setError("phone", "Required."); hasError = true; }
-
-      if(hasError) return;
-
-      const submission_id = buildSubmissionId(first_name, last_name);
-      const tzInfo = getTimezoneSafe();
-      const utm = getUTMParams();
-
-      const payload = {
-        action: "create_submission",
-        submission_id,
-        first_name,
-        last_name,
-        company_name,
-        email,
-        phone,
-        client_timezone: tzInfo.tz,
-        client_tz_offset_minutes: tzInfo.offset_minutes,
-        client_local_iso: localIsoWithOffset(),
-        honeypot,
-        ...utm
-      };
-
-      const stash = {
-        submission_id, first_name, last_name, company_name, email, phone,
-        client_timezone: tzInfo.tz, client_tz_offset_minutes: tzInfo.offset_minutes
-      };
-
-      inFlight = true;
-      setBusy(true);
-
-      try{
-        const resp = await sendToWebApp(payload);
-
-        if(resp && resp.ok){
-          sessionStorage.setItem("bhc_submission", JSON.stringify(stash));
-          showToast("Submitted.");
-          const nextUrl = `nda.html?submission_id=${encodeURIComponent(submission_id)}&first_name=${encodeURIComponent(first_name)}&last_name=${encodeURIComponent(last_name)}&company_name=${encodeURIComponent(company_name)}&email=${encodeURIComponent(email)}`;
-          window.location.assign(nextUrl);
-        }else{
-          statusText.textContent = "Could not submit. Please try again.";
-          showToast("Could not submit. Please try again.");
-        }
-      }catch(err){
-        statusText.textContent = err && err.message ? err.message : "Could not submit. Please try again.";
-        showToast("Could not submit. Please try again.");
-      }finally{
-        setBusy(false);
-        inFlight = false;
+      if (!APPS_SCRIPT_WEBAPP_URL || APPS_SCRIPT_WEBAPP_URL.includes("PASTE_YOUR")){
+        return;
       }
+
+      const tz = getTimezoneSafe();
+      const payload = new URLSearchParams({
+        action: "mark_cra_completed",
+        submission_id: ctx.submission_id,
+        completed_at_client_local: localIsoWithOffset(),
+        client_timezone: tz.tz,
+        client_tz_offset_minutes: tz.offset_minutes
+      });
+
+      // Prefer sendBeacon so it survives navigation
+      try{
+        const blob = new Blob([payload.toString()], { type: "application/x-www-form-urlencoded" });
+        if (navigator.sendBeacon && navigator.sendBeacon(APPS_SCRIPT_WEBAPP_URL, blob)) return;
+      }catch(e){}
+
+      // Fallback
+      try{
+        await fetch(APPS_SCRIPT_WEBAPP_URL, { method: "POST", mode: "no-cors", body: payload, keepalive: true });
+      }catch(e2){}
+    }
+
+    continueBtn.addEventListener("click", (e) => {
+      if (!APPS_SCRIPT_WEBAPP_URL || APPS_SCRIPT_WEBAPP_URL.includes("PASTE_YOUR")){
+        // allow navigation but explain why logs will not update
+        // This alert is only shown when the URL is not configured.
+        alert("Logging is not configured on this page yet. Please set APPS_SCRIPT_WEBAPP_URL in cra.html.");
+      }
+      const ok = window.confirm("Continue only if you received the success confirmation that the representative is authorized. Continue?");
+      if (!ok){
+        e.preventDefault();
+        return;
+      }
+      logCraCompleted();
+    });
+
+    // Modal logic
+    const overlay = document.getElementById("modalOverlay");
+    const frame = document.getElementById("modalFrame");
+    const titleEl = document.getElementById("modalTitle");
+    const closeBtn = document.getElementById("modalClose");
+    const newTab = document.getElementById("modalNewTab");
+
+    function openModal(title, url){
+      titleEl.textContent = title || "Reference";
+      frame.src = "about:blank";
+      newTab.href = url;
+
+      overlay.style.display = "flex";
+      overlay.setAttribute("aria-hidden", "false");
+
+      window.setTimeout(() => { frame.src = url; }, 20);
+    }
+
+    function closeModal(){
+      overlay.style.display = "none";
+      overlay.setAttribute("aria-hidden", "true");
+      frame.src = "about:blank";
+      newTab.href = "#";
+    }
+
+    closeBtn.addEventListener("click", closeModal);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && overlay.style.display === "flex") closeModal(); });
+
+    document.querySelectorAll("[data-modal-url]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const title = btn.getAttribute("data-modal-title") || "Reference";
+        const url = btn.getAttribute("data-modal-url") || "";
+        if (!url) return;
+        openModal(title, url);
+      });
     });
   </script>
 </body>
